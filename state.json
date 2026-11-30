@@ -1,0 +1,40 @@
+{
+  "tiktok_log_number": 233,
+  "youtube_log_number": 233,
+  "cycle": 233,
+  "last_video_id": "IsCsA-A7-r0",
+  "last_comment": null,
+  "last_run_utc": "2026-11-27T18:19:03.460410+00:00",
+  "tiktok_last_run_utc": null,
+  "youtube_last_run_utc": null,
+  "secret_words": [
+    "SIGNAL",
+    "OBSERVE",
+    "WAKE UP",
+    "SECTOR 07",
+    "BROADCAST",
+    "NO ESCAPE",
+    "FOLLOW THE TONE",
+    "CALIBRATION",
+    "ANOMALY",
+    "DECODE",
+    "STAY QUIET",
+    "NODE ACTIVE"
+  ],
+  "coordinates": [
+    "55.7558 N, 37.6173 E",
+    "51.5074 N, 0.1278 W",
+    "35.6762 N, 139.6503 E",
+    "40.7128 N, 74.0060 W",
+    "52.5200 N, 13.4050 E",
+    "64.1466 N, 21.9426 W",
+    "37.7749 N, 122.4194 W",
+    "48.8566 N, 2.3522 E"
+  ],
+  "glitch_messages": [
+    "FATAL ERROR 0x000F4A: OBSERVER PROCESS DETECTED.\nSIGNAL INTEGRITY COMPROMISED. DO NOT DISCONNECT.",
+    "SYSTEM_HALT: UNAUTHORIZED TELEMETRY READOUT.\nTHEY ARE ALREADY LISTENING TO CHANNEL 0.",
+    "CRITICAL EXCEPTION IN MODULE TORSO_CORE.DLL\nCOORDINATES LOCKED. AWAITING EXTRACTION.",
+    "MEMORY OVERFLOW AT 0x7FF8A012:\nYOU WERE NOT SUPPOSED TO DECODE THIS."
+  ]
+}

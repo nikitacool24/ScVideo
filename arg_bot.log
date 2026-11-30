@@ -1,0 +1,63 @@
+2026-11-27 17:26:15 [INFO] main: Starting cycle 1 (dry_run=True, keyword=GLITCH, coordinates='55.7558 N, 37.6173 E')
+2026-11-27 17:26:15 [INFO] generator: Generating video: cycle=1, duration=10.00s, secret_word='SIGNAL', keyword=GLITCH, glitch=True
+2026-11-27 17:26:21 [INFO] main: Video generated: F:\секрет видео\LOG_0001.mp4 ({'duration': 10.0, 'slides': 20, 'glitch_triggered': True, 'keyword_applied': 'GLITCH'})
+2026-11-27 17:26:21 [INFO] main: Dry-run mode enabled: skipping YouTube upload and keeping F:\секрет видео\LOG_0001.mp4
+2026-11-27 20:18:13 [INFO] youtube_uploader: Starting OAuth 2.0 browser authorization flow...
+2026-11-27 20:18:14 [INFO] google_auth_oauthlib.flow: Please visit this URL to authorize this application: https://accounts.google.com/o/oauth2/auth?response_type=code&client_id=302649737391-22irftqdnf9bfn9sg54h9388cru9a2eu.apps.googleusercontent.com&redirect_uri=http%3A%2F%2Flocalhost%3A57718%2F&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fyoutube.force-ssl&state=YF55zA2DiVCQpZ0pt1wwvEcgMLGnJz&code_challenge=B8aH3F5U9Mjsx-7VSD28HPz2ZbzJIrw8DFwMf79-oek&code_challenge_method=S256&access_type=offline
+2026-11-27 20:18:31 [INFO] google_auth_oauthlib.flow: "GET /?state=YF55zA2DiVCQpZ0pt1wwvEcgMLGnJz&iss=https://accounts.google.com&code=4/0AUn6Hd9Ss_hufd9vijGsqafLSLuQtGcP4LLzudrbTcTfu8Z8f2lYiHZCCtOu6lgG4epf-Q&scope=https://www.googleapis.com/auth/youtube.force-ssl HTTP/1.1" 200 65
+2026-11-27 20:18:31 [INFO] youtube_uploader: OAuth 2.0 token saved to F:\секрет видео\token.json
+2026-11-27 20:18:31 [INFO] youtube_uploader: No previous video_id in state; skipping comment check.
+2026-11-27 20:18:31 [INFO] main: Starting cycle 1 (dry_run=False, keyword=None, coordinates='55.7558 N, 37.6173 E')
+2026-11-27 20:18:31 [INFO] generator: Generating video: cycle=1, duration=10.00s, secret_word='SIGNAL', keyword=None, glitch=False
+2026-11-27 20:18:36 [INFO] main: Video generated: F:\секрет видео\LOG_0001.mp4 ({'duration': 10.0, 'slides': 20, 'glitch_triggered': False, 'keyword_applied': None})
+2026-11-27 20:18:36 [INFO] youtube_uploader: Uploading F:\секрет видео\LOG_0001.mp4 as 'LOG_0001 // SIGNAL_CHECK'...
+2026-11-27 20:18:39 [INFO] youtube_uploader: Upload successful! Video ID: m4q3D_lM8ag
+2026-11-27 20:18:39 [INFO] youtube_uploader: Removed local video file: F:\секрет видео\LOG_0001.mp4
+2026-11-27 20:18:39 [INFO] main: State updated: next cycle=2, last_video_id=m4q3D_lM8ag
+2026-11-27 20:18:56 [INFO] youtube_uploader: No comments found on video m4q3D_lM8ag.
+2026-11-27 20:18:56 [INFO] main: Starting cycle 2 (dry_run=False, keyword=None, coordinates='51.5074 N, 0.1278 W')
+2026-11-27 20:18:56 [INFO] generator: Generating video: cycle=2, duration=10.00s, secret_word='OBSERVE', keyword=None, glitch=False
+2026-11-27 20:19:01 [INFO] main: Video generated: F:\секрет видео\LOG_0002.mp4 ({'duration': 10.0, 'slides': 20, 'glitch_triggered': False, 'keyword_applied': None})
+2026-11-27 20:19:01 [INFO] youtube_uploader: Uploading F:\секрет видео\LOG_0002.mp4 as 'LOG_0002 // SIGNAL_CHECK'...
+2026-11-27 20:19:03 [INFO] youtube_uploader: Upload successful! Video ID: IsCsA-A7-r0
+2026-11-27 20:19:03 [INFO] youtube_uploader: Removed local video file: F:\секрет видео\LOG_0002.mp4
+2026-11-27 20:19:03 [INFO] main: State updated: next cycle=3, last_video_id=IsCsA-A7-r0
+2026-11-27 20:24:40 [INFO] main: Starting 24/7 autonomous mode (interval: 50-60 minutes, delayed start enabled).
+2026-11-27 20:24:40 [INFO] main: YouTube OAuth 2.0 credentials verified.
+2026-11-27 20:24:40 [INFO] main: Initial startup cooldown (no immediate upload). Waiting 50.1 minutes (next upload at 2026-11-27 21:14:47)...
+2026-11-27 20:28:45 [INFO] main: Последнее видео: LOG_0002 -> следующее новое видео будет: LOG_0003 // SIGNAL_CHECK
+2026-11-27 20:28:45 [INFO] main: Starting 24/7 autonomous mode (interval: 50-60 minutes, delayed start enabled).
+2026-11-27 20:28:45 [INFO] main: YouTube OAuth 2.0 credentials verified.
+2026-11-27 20:28:45 [INFO] main: Initial startup cooldown (no immediate upload). Waiting 55.0 minutes (next upload at 2026-11-27 21:23:46)...
+2026-11-27 20:35:47 [INFO] main: Starting cycle 3 (dry_run=True, keyword=GLITCH, coordinates='35.6762 N, 139.6503 E')
+2026-11-27 20:35:47 [INFO] generator: Generating video: cycle=3, duration=10.00s, secret_word='WAKE UP', keyword=GLITCH, glitch=True
+2026-11-27 20:35:52 [INFO] main: Video generated: F:\секрет видео\LOG_0003.mp4 ({'duration': 10.0, 'slides': 20, 'glitch_triggered': True, 'keyword_applied': 'GLITCH'})
+2026-11-27 20:35:52 [INFO] main: Dry-run mode enabled: skipping YouTube upload and keeping F:\секрет видео\LOG_0003.mp4
+2026-11-27 20:36:27 [INFO] main: Starting cycle 3 (dry_run=True, keyword=DARK, coordinates='35.6762 N, 139.6503 E')
+2026-11-27 20:36:27 [INFO] generator: Generating video: cycle=3, duration=10.00s, secret_word='WAKE UP', keyword=DARK, glitch=False
+2026-11-27 20:36:31 [INFO] main: Video generated: F:\секрет видео\LOG_0003.mp4 ({'duration': 10.0, 'slides': 20, 'glitch_triggered': False, 'keyword_applied': 'DARK'})
+2026-11-27 20:36:31 [INFO] main: Dry-run mode enabled: skipping YouTube upload and keeping F:\секрет видео\LOG_0003.mp4
+2026-11-27 20:42:54 [INFO] main: Starting cycle 3 (dry_run=True, keyword=None, coordinates='35.6762 N, 139.6503 E')
+2026-11-27 20:42:54 [INFO] generator: Generating video: cycle=3, duration=10.00s, secret_word='WAKE UP', style=RED, glitch=False
+2026-11-27 20:42:58 [INFO] main: Video generated: F:\секрет видео\LOG_0003.mp4 ({'duration': 10.0, 'slides': 20, 'glitch_triggered': False, 'style_applied': 'RED'})
+2026-11-27 20:42:58 [INFO] main: Dry-run mode enabled: skipping YouTube upload and keeping F:\секрет видео\LOG_0003.mp4
+2026-11-27 20:43:51 [INFO] main: Starting cycle 3 (dry_run=True, keyword=BLUE_SCREEN, coordinates='35.6762 N, 139.6503 E')
+2026-11-27 20:43:51 [INFO] generator: Generating video: cycle=3, duration=10.00s, secret_word='WAKE UP', style=BLUE_SCREEN, glitch=False
+2026-11-27 20:43:56 [INFO] main: Video generated: F:\секрет видео\LOG_0003.mp4 ({'duration': 10.0, 'slides': 20, 'glitch_triggered': False, 'style_applied': 'BLUE_SCREEN'})
+2026-11-27 20:43:56 [INFO] main: Dry-run mode enabled: skipping YouTube upload and keeping F:\секрет видео\LOG_0003.mp4
+2026-11-27 20:44:33 [INFO] main: Starting cycle 3 (dry_run=True, keyword=BW, coordinates='35.6762 N, 139.6503 E')
+2026-11-27 20:44:33 [INFO] generator: Generating video: cycle=3, duration=10.00s, secret_word='WAKE UP', style=BW, glitch=False
+2026-11-27 20:44:38 [INFO] main: Video generated: F:\секрет видео\LOG_0003.mp4 ({'duration': 10.0, 'slides': 20, 'glitch_triggered': False, 'style_applied': 'BW'})
+2026-11-27 20:44:38 [INFO] main: Dry-run mode enabled: skipping YouTube upload and keeping F:\секрет видео\LOG_0003.mp4
+2026-11-27 21:25:54 [INFO] main: Последнее видео: LOG_0232 -> следующее новое видео будет: LOG_0233 // SIGNAL_CHECK
+2026-11-27 21:25:54 [INFO] main: Starting 24/7 autonomous mode (interval: 50-60 minutes, delayed start enabled).
+2026-11-27 21:25:54 [INFO] youtube_uploader: Refreshing expired OAuth 2.0 token...
+2026-11-27 21:25:55 [INFO] youtube_uploader: OAuth 2.0 token saved to F:\секрет видео\token.json
+2026-11-27 21:25:55 [INFO] main: YouTube OAuth 2.0 credentials verified.
+2026-11-27 21:25:55 [INFO] main: Initial startup cooldown (no immediate upload). Waiting 57.6 minutes (next upload at 2026-11-27 22:23:33)...
+2026-11-27 21:26:13 [INFO] main: Starting cycle 233 (dry_run=True, keyword=CRT, coordinates='55.7558 N, 37.6173 E')
+2026-11-27 21:26:13 [INFO] generator: Generating video: cycle=233, duration=10.00s, secret_word='BROADCAST', style=CRT, glitch=False
+2026-11-27 21:26:19 [INFO] main: Video generated: F:\секрет видео\LOG_0233.mp4 ({'duration': 10.0, 'slides': 20, 'glitch_triggered': False, 'style_applied': 'CRT'})
+2026-11-27 21:26:19 [INFO] main: Dry-run mode enabled: skipping YouTube upload and keeping F:\секрет видео\LOG_0233.mp4
+2026-11-27 22:48:28 [INFO] youtube_uploader: Refreshing expired OAuth 2.0 token...
+2026-11-27 22:48:29 [INFO] youtube_uploader: OAuth 2.0 token saved to F:\секрет видео\token.json

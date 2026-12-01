@@ -1,4 +1,4 @@
-"""Main orchestration script for autonomous ARG video generation and publishing."""
+"""Main orchestration script for stateless autonomous ARG video generation and publishing."""
 
 from __future__ import annotations
 
@@ -7,14 +7,14 @@ import json
 import logging
 import os
 import random
-import subprocess
+import secrets
 import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from logging.handlers import RotatingFileHandler
-from typing import Any, Dict, Optional
+from typing import Optional
 
 from googleapiclient.errors import HttpError
 
@@ -23,13 +23,13 @@ from tiktok_uploader import upload_to_tiktok
 from youtube_uploader import (
     UploadLimitExceededError,
     get_authenticated_service,
+    get_latest_channel_video_id,
     get_latest_comment,
     remove_local_video,
     upload_video,
 )
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-STATE_PATH = os.path.join(BASE_DIR, "state.json")
 CLIENT_SECRETS_PATH = os.path.join(BASE_DIR, "client_secrets.json")
 TOKEN_PATH = os.path.join(BASE_DIR, "token.json")
 LOG_PATH = os.path.join(BASE_DIR, "arg_bot.log")
@@ -44,6 +44,39 @@ WORKFLOW_FILES = {
     "tiktok": "tiktok_relay.yml",
     "youtube": "youtube_relay.yml",
 }
+
+SECRET_WORDS = (
+    "SIGNAL",
+    "OBSERVE",
+    "WAKE UP",
+    "SECTOR 07",
+    "BROADCAST",
+    "NO ESCAPE",
+    "FOLLOW THE TONE",
+    "CALIBRATION",
+    "ANOMALY",
+    "DECODE",
+    "STAY QUIET",
+    "NODE ACTIVE",
+)
+
+COORDINATES = (
+    "55.7558 N, 37.6173 E",
+    "51.5074 N, 0.1278 W",
+    "35.6762 N, 139.6503 E",
+    "40.7128 N, 74.0060 W",
+    "52.5200 N, 13.4050 E",
+    "64.1466 N, 21.9426 W",
+    "37.7749 N, 122.4194 W",
+    "48.8566 N, 2.3522 E",
+)
+
+GLITCH_MESSAGES = (
+    "FATAL ERROR 0x000F4A: OBSERVER PROCESS DETECTED.\nSIGNAL INTEGRITY COMPROMISED. DO NOT DISCONNECT.",
+    "SYSTEM_HALT: UNAUTHORIZED TELEMETRY READOUT.\nTHEY ARE ALREADY LISTENING TO CHANNEL 0.",
+    "CRITICAL EXCEPTION IN MODULE TORSO_CORE.DLL\nCOORDINATES LOCKED. AWAITING EXTRACTION.",
+    "MEMORY OVERFLOW AT 0x7FF8A012:\nYOU WERE NOT SUPPOSED TO DECODE THIS.",
+)
 
 
 def setup_logging() -> None:
@@ -69,39 +102,21 @@ def setup_logging() -> None:
     root.addHandler(file_handler)
 
 
-def load_state(path: str) -> Dict[str, Any]:
-    """Load state.json from disk."""
-    if not os.path.exists(path):
-        raise FileNotFoundError(f"State file not found: {path}")
-    with open(path, "r", encoding="utf-8") as f:
-        return json.load(f)
-
-
-def save_state_atomic(path: str, state: Dict[str, Any]) -> None:
-    """Write state.json atomically to prevent corruption on unexpected interruption."""
-    tmp_path = f"{path}.tmp"
-    with open(tmp_path, "w", encoding="utf-8") as f:
-        json.dump(state, f, indent=2, ensure_ascii=False)
-        f.write("\n")
-    os.replace(tmp_path, path)
-
-
-def get_platform_log_number(state: Dict[str, Any], platform: str) -> int:
-    """Read the platform-specific log counter with backwards-compatible fallback to 'cycle'."""
-    key = f"{platform}_log_number"
-    return int(state.get(key, state.get("cycle", 1)))
+def generate_signal_filename() -> str:
+    """Generate a unique filename in the format Sig_<6_hex_chars>.mp4."""
+    return f"Sig_{secrets.token_hex(3)}.mp4"
 
 
 def build_tiktok_description(
-    cycle: int,
+    video_name: str,
     coordinates: str,
     style: str,
     external_input: Optional[str] = None,
 ) -> str:
     """Build a compact [SYSTEM TELEMETRY LOG] caption with hashtags for TikTok."""
     lines = [
-        f"[SYSTEM TELEMETRY LOG // LOG_{cycle:04d} // SIGNAL_CHECK]",
-        f"CYCLE: {cycle:04d} | STYLE: {style}",
+        f"[SYSTEM TELEMETRY LOG // {video_name} // SIGNAL_CHECK]",
+        f"PACKET_ID: {video_name} | STYLE: {style}",
         f"COORD: {coordinates}",
     ]
     if external_input:
@@ -110,103 +125,21 @@ def build_tiktok_description(
     return "\n".join(lines)
 
 
-def pick_cycle_item(items: list, cycle: int, fallback: str) -> str:
-    """Select an item deterministically for the given 1-based cycle index."""
-    if not items:
-        return fallback
-    idx = (max(1, cycle) - 1) % len(items)
-    return str(items[idx])
-
-
-def _run_git(args: list[str]) -> subprocess.CompletedProcess[str]:
-    """Run a git command in BASE_DIR and capture output."""
-    return subprocess.run(
-        ["git", *args],
-        cwd=BASE_DIR,
-        text=True,
-        capture_output=True,
-        check=False,
-    )
-
-
-def update_platform_state_and_push(
-    logger: logging.Logger,
-    updates: Dict[str, Any],
-    commit_message: str,
-) -> None:
-    """Safely update platform keys in state.json and push in GitHub Actions without conflicts."""
-    in_gha = os.getenv("GITHUB_ACTIONS") == "true"
-
-    if in_gha:
-        _run_git(["config", "user.name", "github-actions[bot]"])
-        _run_git(["config", "user.email", "github-actions[bot]@users.noreply.github.com"])
-        # Pull latest remote state before patching state.json to avoid concurrent rebase conflicts
-        pull_res = _run_git(["pull", "--rebase", "origin", "main"])
-        if pull_res.returncode != 0:
-            logger.warning("Pre-update git pull --rebase warning: %s", pull_res.stderr.strip())
-
-    latest_state = load_state(STATE_PATH)
-    latest_state.update(updates)
-    save_state_atomic(STATE_PATH, latest_state)
-    logger.info("State updated: %s", {k: v for k, v in updates.items()})
-
-    if not in_gha:
-        return
-
-    # Never commit token.json or client_secrets.json; only state.json belongs in Git
-    files_to_add = ["state.json"] if os.path.exists(STATE_PATH) else []
-    if not files_to_add:
-        return
-
-    add_res = _run_git(["add", *files_to_add])
-    if add_res.returncode != 0:
-        logger.error("git add failed: %s", add_res.stderr.strip())
-        return
-
-    diff_res = _run_git(["diff", "--cached", "--quiet"])
-    if diff_res.returncode == 0:
-        logger.info("No changes in %s to commit.", ", ".join(files_to_add))
-        return
-
-    commit_res = _run_git(["commit", "-m", commit_message])
-    if commit_res.returncode != 0:
-        logger.error("git commit failed: %s %s", commit_res.stdout.strip(), commit_res.stderr.strip())
-        return
-
-    for attempt in range(1, 4):
-        _run_git(["pull", "--rebase", "origin", "main"])
-        push_res = _run_git(["push", "origin", "main"])
-        if push_res.returncode == 0:
-            logger.info("Saved %s to repository via git push.", ", ".join(files_to_add))
-            return
-        logger.warning("git push attempt %d failed: %s", attempt, push_res.stderr.strip())
-        time.sleep(2)
-
-    logger.error("git push failed after 3 attempts.")
-
-
 def run_youtube_cycle(
     dry_run: bool = False,
     override_keyword: Optional[str] = None,
     privacy: str = "public",
 ) -> int:
-    """Generate and upload one video exclusively for the YouTube loop."""
+    """Generate and upload one stateless video for the YouTube loop."""
     logger = logging.getLogger("main")
-    state = load_state(STATE_PATH)
-    yt_num = get_platform_log_number(state, "youtube")
-    last_video_id = state.get("last_video_id")
+    video_name = generate_signal_filename()
+    output_path = os.path.join(BASE_DIR, video_name)
 
-    secret_word = pick_cycle_item(state.get("secret_words", []), yt_num, "SIGNAL")
-    coordinates = pick_cycle_item(state.get("coordinates", []), yt_num, "0.0000 N, 0.0000 E")
-    glitch_message = pick_cycle_item(
-        state.get("glitch_messages", []),
-        yt_num // 24 + 1,
-        "FATAL ERROR: SIGNAL INTEGRITY COMPROMISED.",
-    )
+    secret_word = random.choice(SECRET_WORDS)
+    coordinates = random.choice(COORDINATES)
+    glitch_message = random.choice(GLITCH_MESSAGES)
 
-    output_path = os.path.join(BASE_DIR, f"LOG_{yt_num:04d}_youtube.mp4")
     youtube = None
-    last_comment: Optional[str] = None
     external_input: Optional[str] = None
     force_glitch = False
     keyword = override_keyword.upper() if override_keyword else None
@@ -222,7 +155,8 @@ def run_youtube_cycle(
             return 1
 
         if keyword is None:
-            last_comment = get_latest_comment(youtube, last_video_id)
+            latest_video_id = get_latest_channel_video_id(youtube)
+            last_comment = get_latest_comment(youtube, latest_video_id)
             directive = parse_comment_directive(last_comment)
             keyword = directive["style"]
             force_glitch = bool(directive["force_glitch"])
@@ -232,8 +166,8 @@ def run_youtube_cycle(
                 external_input = last_comment
 
     logger.info(
-        "[YouTube] Starting LOG_%04d (dry_run=%s, keyword=%s, force_glitch=%s, coord='%s')",
-        yt_num,
+        "[YouTube] Starting %s (dry_run=%s, keyword=%s, force_glitch=%s, coord='%s')",
+        video_name,
         dry_run,
         keyword,
         force_glitch,
@@ -243,10 +177,10 @@ def run_youtube_cycle(
     try:
         meta = generate_video(
             output_path=output_path,
-            cycle=yt_num,
             secret_word=secret_word,
             coordinates=coordinates,
             glitch_message=glitch_message,
+            video_name=video_name,
             keyword=keyword,
             force_glitch=force_glitch,
         )
@@ -261,10 +195,10 @@ def run_youtube_cycle(
 
     applied_style = str(meta.get("style_applied", keyword or "RANDOM"))
     try:
-        new_video_id = upload_video(
+        upload_video(
             youtube=youtube,
             file_path=output_path,
-            cycle=yt_num,
+            video_name=video_name,
             coordinates=coordinates,
             keyword=applied_style,
             external_input=external_input,
@@ -294,19 +228,6 @@ def run_youtube_cycle(
     except OSError as exc:
         logger.warning("Could not delete local video %s: %s", output_path, exc)
 
-    now_utc = datetime.now(timezone.utc).isoformat()
-    update_platform_state_and_push(
-        logger=logger,
-        updates={
-            "youtube_log_number": yt_num + 1,
-            "cycle": yt_num + 1,
-            "last_video_id": new_video_id,
-            "last_comment": last_comment,
-            "youtube_last_run_utc": now_utc,
-            "last_run_utc": now_utc,
-        },
-        commit_message=f"Update youtube_log_number to {yt_num + 1}",
-    )
     return 0
 
 
@@ -314,25 +235,19 @@ def run_tiktok_cycle(
     dry_run: bool = False,
     override_keyword: Optional[str] = None,
 ) -> int:
-    """Generate and upload one video exclusively for the TikTok loop."""
+    """Generate and upload one stateless video for the TikTok loop."""
     logger = logging.getLogger("main")
-    state = load_state(STATE_PATH)
-    tt_num = get_platform_log_number(state, "tiktok")
+    video_name = generate_signal_filename()
+    output_path = os.path.join(BASE_DIR, video_name)
 
-    secret_word = pick_cycle_item(state.get("secret_words", []), tt_num, "SIGNAL")
-    coordinates = pick_cycle_item(state.get("coordinates", []), tt_num, "0.0000 N, 0.0000 E")
-    glitch_message = pick_cycle_item(
-        state.get("glitch_messages", []),
-        tt_num // 24 + 1,
-        "FATAL ERROR: SIGNAL INTEGRITY COMPROMISED.",
-    )
-
-    output_path = os.path.join(BASE_DIR, f"LOG_{tt_num:04d}_tiktok.mp4")
+    secret_word = random.choice(SECRET_WORDS)
+    coordinates = random.choice(COORDINATES)
+    glitch_message = random.choice(GLITCH_MESSAGES)
     keyword = override_keyword.upper() if override_keyword else None
 
     logger.info(
-        "[TikTok] Starting LOG_%04d (dry_run=%s, keyword=%s, coord='%s')",
-        tt_num,
+        "[TikTok] Starting %s (dry_run=%s, keyword=%s, coord='%s')",
+        video_name,
         dry_run,
         keyword,
         coordinates,
@@ -341,10 +256,10 @@ def run_tiktok_cycle(
     try:
         meta = generate_video(
             output_path=output_path,
-            cycle=tt_num,
             secret_word=secret_word,
             coordinates=coordinates,
             glitch_message=glitch_message,
+            video_name=video_name,
             keyword=keyword,
             force_glitch=(keyword == "GLITCH"),
         )
@@ -359,7 +274,7 @@ def run_tiktok_cycle(
 
     applied_style = str(meta.get("style_applied", keyword or "RANDOM"))
     tiktok_description = build_tiktok_description(
-        cycle=tt_num,
+        video_name=video_name,
         coordinates=coordinates,
         style=applied_style,
     )
@@ -371,19 +286,7 @@ def run_tiktok_cycle(
     except OSError as exc:
         logger.warning("Could not delete local video %s: %s", output_path, exc)
 
-    if not tiktok_ok:
-        return 1
-
-    now_utc = datetime.now(timezone.utc).isoformat()
-    update_platform_state_and_push(
-        logger=logger,
-        updates={
-            "tiktok_log_number": tt_num + 1,
-            "tiktok_last_run_utc": now_utc,
-        },
-        commit_message=f"Update tiktok_log_number to {tt_num + 1}",
-    )
-    return 0
+    return 0 if tiktok_ok else 1
 
 
 def run_pipeline(
@@ -407,7 +310,6 @@ def run_pipeline(
             privacy=privacy,
         )
 
-    # platform == "both": run each independently with its own log counter
     yt_limit_error: Optional[UploadLimitExceededError] = None
     yt_rc = 0
     try:
@@ -569,7 +471,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Generate the video locally without uploading or updating state.json",
+        help="Generate the video locally without uploading",
     )
     parser.add_argument(
         "--keyword",
@@ -586,7 +488,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--skip-youtube",
         action="store_true",
-        help="Skip YouTube upload and YouTube state update",
+        help="Skip YouTube upload",
     )
     return parser.parse_args()
 

@@ -136,6 +136,36 @@ def get_authenticated_service(
     return build("youtube", "v3", credentials=creds, cache_discovery=False)
 
 
+def get_latest_channel_video_id(youtube: Resource) -> Optional[str]:
+    """Fetch the most recently uploaded video ID on the authenticated channel."""
+    try:
+        ch_resp = youtube.channels().list(part="contentDetails", mine=True).execute()
+        items = ch_resp.get("items", [])
+        if not items:
+            return None
+        uploads_id = (
+            items[0]
+            .get("contentDetails", {})
+            .get("relatedPlaylists", {})
+            .get("uploads")
+        )
+        if not uploads_id:
+            return None
+
+        pl_resp = (
+            youtube.playlistItems()
+            .list(part="contentDetails", playlistId=uploads_id, maxResults=1)
+            .execute()
+        )
+        pl_items = pl_resp.get("items", [])
+        if not pl_items:
+            return None
+        return pl_items[0].get("contentDetails", {}).get("videoId")
+    except (HttpError, OSError, TimeoutError) as exc:
+        logger.warning("Could not fetch latest channel video ID: %s", exc)
+        return None
+
+
 def get_latest_comment(youtube: Resource, video_id: Optional[str]) -> Optional[str]:
     """Fetch the most recent top-level comment text for the given video ID.
 
@@ -190,7 +220,7 @@ def get_latest_comment(youtube: Resource, video_id: Optional[str]) -> Optional[s
 def upload_video(
     youtube: Resource,
     file_path: str,
-    cycle: int,
+    video_name: str,
     coordinates: str,
     keyword: Optional[str] = None,
     external_input: Optional[str] = None,
@@ -200,7 +230,7 @@ def upload_video(
     if not os.path.exists(file_path):
         raise FileNotFoundError(f"Video file not found: {file_path}")
 
-    title = f"LOG_{cycle:04d} // SIGNAL_CHECK"
+    title = f"{video_name} // SIGNAL_CHECK"
     timestamp_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
     directive_line = f"DIRECTIVE_OVERRIDE: {keyword}" if keyword else "DIRECTIVE_OVERRIDE: NONE"
     reaction_lines = ""
@@ -213,7 +243,7 @@ def upload_video(
     description = (
         f"[SYSTEM TELEMETRY LOG // {title}]\n"
         f"TIMESTAMP: {timestamp_utc}\n"
-        f"CYCLE_INDEX: {cycle:04d}\n"
+        f"PACKET_ID: {video_name}\n"
         f"SECTOR_COORD: {coordinates}\n"
         f"{directive_line}\n"
         f"{reaction_lines}"

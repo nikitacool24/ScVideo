@@ -9,6 +9,7 @@ import re
 import tempfile
 import textwrap
 import wave
+import zlib
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
@@ -317,25 +318,28 @@ STYLE_PALETTES: Dict[str, Tuple[Tuple[int, int, int], Tuple[int, int, int], Tupl
 
 def generate_video(
     output_path: str,
-    cycle: int,
     secret_word: str,
     coordinates: str,
     glitch_message: str,
+    video_name: Optional[str] = None,
     keyword: Optional[str] = None,
     force_glitch: bool = False,
 ) -> Dict[str, object]:
     """Generate a Webdriver Torso-style ARG MP4 video and return metadata."""
+    display_name = video_name or os.path.basename(output_path)
+    seed_val = zlib.crc32(display_name.encode("utf-8"))
+
     intervals, duration = _build_morse_intervals(secret_word)
     num_slides = int(round(duration / SLIDE_DURATION))
-    slides = _generate_slides(num_slides, seed=cycle * 7919 + 42)
+    slides = _generate_slides(num_slides, seed=seed_val)
 
     active_style = keyword.upper() if keyword and keyword.upper() in STYLE_PALETTES else random.choice(ALL_STYLES)
-    trigger_glitch = force_glitch or (cycle > 0 and cycle % 24 == 0) or (active_style == "GLITCH")
+    trigger_glitch = force_glitch or (active_style == "GLITCH") or (random.random() < (1.0 / 24.0))
     glitch_start = duration - 1.5
     glitch_end = duration - 1.25
 
-    # Lore Event: ~12% chance or every 15th cycle -> anomaly on the final slide
-    lore_anomaly = (cycle > 0 and cycle % 15 == 0) or (random.random() < 0.12)
+    # Lore Event: ~12% chance -> anomaly on the final slide
+    lore_anomaly = random.random() < 0.12
     lore_status_text = random.choice(LORE_STATUS_MESSAGES)
 
     bg_color, text_color, color_primary, color_secondary = STYLE_PALETTES[active_style]
@@ -343,7 +347,7 @@ def generate_video(
     font_tech = _load_font(18, bold=False)
     font_win_title = _load_font(15, bold=True)
     font_win_body = _load_font(15, bold=False)
-    glitch_rng = random.Random(cycle * 313)
+    glitch_rng = random.Random(seed_val ^ 0x5A5A)
 
     def make_frame(t: float) -> np.ndarray:
         frame_idx = int(round(t * FPS))
@@ -375,7 +379,7 @@ def generate_video(
             tech_line = lore_status_text
         else:
             tech_line = (
-                f"LOG_{cycle:04d} | SLIDE {slide_idx + 1:03d}/{num_slides:03d} | "
+                f"{display_name} | SLIDE {slide_idx + 1:03d}/{num_slides:03d} | "
                 f"FRAME {frame_idx:04d} | STYLE: {active_style} | COORD: {coordinates}"
             )
         draw.text((24, HEIGHT - 34), tech_line, fill=frame_text_color, font=font_tech)
@@ -403,8 +407,8 @@ def generate_video(
     os.close(fd)
 
     logger.info(
-        "Generating video: cycle=%d, duration=%.2fs, secret_word='%s', style=%s, glitch=%s, lore_anomaly=%s",
-        cycle,
+        "Generating video: name=%s, duration=%.2fs, secret_word='%s', style=%s, glitch=%s, lore_anomaly=%s",
+        display_name,
         duration,
         secret_word,
         active_style,

@@ -1,12 +1,12 @@
 {
   "tiktok_log_number": 32,
-  "youtube_log_number": 27,
-  "cycle": 27,
-  "last_video_id": "ZvoetYMPeAY",
+  "youtube_log_number": 28,
+  "cycle": 28,
+  "last_video_id": "Koj7JXDQ9cw",
   "last_comment": null,
-  "last_run_utc": "2026-11-30T22:47:44.244833+00:00",
+  "last_run_utc": "2026-12-01T00:24:12.512102+00:00",
   "tiktok_last_run_utc": "2026-12-01T00:02:12.131947+00:00",
-  "youtube_last_run_utc": "2026-11-30T22:47:44.244833+00:00",
+  "youtube_last_run_utc": "2026-12-01T00:24:12.512102+00:00",
   "secret_words": [
     "SIGNAL",
     "OBSERVE",
